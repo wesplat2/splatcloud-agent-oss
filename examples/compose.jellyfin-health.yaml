@@ -1,0 +1,35 @@
+services:
+  jellyfin:
+    networks:
+      default:
+        gw_priority: 1
+      health_origin:
+        aliases:
+          - jellyfin-origin
+  health-relay:
+    image: "${SPLATCLOUD_HEALTH_RELAY_IMAGE:?Set the local Splatcloud Agent image}"
+    pull_policy: never
+    restart: "no"
+    depends_on:
+      - jellyfin
+    entrypoint: ["python", "/app/jellyfin_health_relay.py"]
+    command: []
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.10
+    mem_limit: 64m
+    pids_limit: 32
+    networks:
+      health_origin: {}
+      jellyfin_health:
+        aliases:
+          - jellyfin
+
+networks:
+  health_origin:
+    internal: true
+  jellyfin_health:
+    name: "${JELLYFIN_HEALTH_NETWORK:?Set the shared private network name}"
+    external: true

@@ -1,0 +1,9 @@
+services:
+  agent:
+    volumes:
+      - type: bind
+        source: "${SPLATCLOUD_BACKUP_STATUS_DIR:?Set the host backup marker directory}"
+        target: /run/splatcloud
+        read_only: true
+        bind:
+          create_host_path: false

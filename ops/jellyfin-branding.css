@@ -1,0 +1,99 @@
+/* Splatcloud+ appearance */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+.cardBox .cardContent,
+.paperList,
+.dialog {
+  border-radius: 0.75rem;
+}
+
+.emby-button.raised {
+  border-radius: 0.625rem;
+}
+
+.paperList,
+.dialog {
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 12%);
+}
+
+/* Splatcloud+ wordmark */
+.pageTitleWithDefaultLogo,
+.splashLogo {
+  background-image: none !important;
+}
+
+.pageTitleWithDefaultLogo {
+  width: auto;
+}
+
+.MuiAppBar-root a:has(> .MuiButton-startIcon > img[src*="icon-transparent."]) {
+  font-size: 0;
+  letter-spacing: 0;
+}
+
+.MuiAppBar-root .MuiButton-startIcon:has(> img[src*="icon-transparent."]) {
+  margin-inline: 0;
+}
+
+.MuiAppBar-root .MuiButton-startIcon > img[src*="icon-transparent."],
+.adminDrawerLogo img,
+.logoScreenSaver .logoScreenSaverImage {
+  display: none;
+}
+
+.pageTitleWithDefaultLogo::before,
+.MuiAppBar-root .MuiButton-startIcon:has(> img[src*="icon-transparent."])::before,
+.MuiAppBar-root .MuiToolbar-root > button.MuiIconButton-root:first-child + .MuiBox-root::before,
+.adminDrawerLogo::before,
+.splashLogo::before,
+.logoScreenSaver::before {
+  content: "Splatcloud+";
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Jellyfin switches to a menu button and an action group on narrow screens. */
+.MuiAppBar-root .MuiToolbar-root > button.MuiIconButton-root:first-child + .MuiBox-root::before {
+  flex: none;
+  margin-inline: 0.125rem auto;
+}
+
+@media (max-width: 380px) {
+  .MuiAppBar-root .MuiToolbar-root:has(> button.MuiIconButton-root:first-child + .MuiBox-root) {
+    padding-inline: 0.25rem;
+  }
+
+  .MuiAppBar-root .MuiToolbar-root > button.MuiIconButton-root:first-child + .MuiBox-root::before {
+    font-size: 0.875rem;
+  }
+}
+
+.splashLogo,
+.logoScreenSaver {
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.splashLogo {
+  display: flex;
+  width: min(90vw, 30rem);
+}
+
+.logoScreenSaver::before {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+}
+
+.splashLogo::before,
+.logoScreenSaver::before {
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.75rem);
+}
+/* End Splatcloud+ wordmark */

@@ -1,0 +1,52 @@
+{
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+	log {
+		format filter {
+			wrap json
+			fields {
+				request delete
+			}
+		}
+	}
+}
+
+{$JELLYFIN_PUBLIC_SITE} {
+	tls {
+		protocols tls1.2 tls1.3
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	@public_read {
+		method GET HEAD
+		path / /web /web/* /System/Info/Public /System/Ping /Users/Public /QuickConnect/Enabled /QuickConnect/Connect /Branding/Configuration /Branding/Css /Branding/Css.css /Branding/Splashscreen
+	}
+	@public_sign_in {
+		method POST
+		path /Users/AuthenticateByName /Users/AuthenticateWithQuickConnect /QuickConnect/Initiate /System/Ping
+	}
+	@internal_health path /health /health/*
+	route {
+		respond @internal_health 404
+		handle @public_read {
+			reverse_proxy 127.0.0.1:8096
+		}
+		handle @public_sign_in {
+			reverse_proxy 127.0.0.1:8096
+		}
+		handle {
+			forward_auth 127.0.0.1:8096 {
+				uri /Users/Me
+				header_up -Range
+				header_up -If-*
+				header_up -Upgrade
+				header_up -Connection
+				header_up -X-Forwarded-Uri
+			}
+			reverse_proxy 127.0.0.1:8096
+		}
+	}
+}

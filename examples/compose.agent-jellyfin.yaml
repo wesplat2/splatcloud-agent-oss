@@ -1,0 +1,11 @@
+services:
+  agent:
+    networks:
+      default:
+        gw_priority: 1
+      jellyfin_health: {}
+
+networks:
+  jellyfin_health:
+    name: "${JELLYFIN_HEALTH_NETWORK:?Set the shared private network name}"
+    external: true
