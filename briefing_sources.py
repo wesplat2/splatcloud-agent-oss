@@ -33,7 +33,7 @@ LOG = logging.getLogger("splatcloud.weather")
 
 def _met_user_agent_version() -> str:
     version = os.getenv("SPLATCLOUD_VERSION", "").strip()
-    return version if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]{0,39}", version) else "3.2.2"
+    return version if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]{0,39}", version) else "3.2.3"
 
 
 class SourceUnavailable(Exception):
@@ -595,8 +595,8 @@ def merge_weather(forecasts, *, use_estimates=False):
                     if value is None or key in readings:
                         continue
                     if (key == "rain" and weather.cached_at is not None
-                            and any(k in readings and k not in cache for k in ("rain_chance", "snow_chance"))):
-                        continue  # Do not mask fresher specific odds with cached generic odds.
+                            and any(k in readings and k not in cache for k in ("rain_chance", "snow_chance", "rain_mm"))):
+                        continue  # Keep live amounts and specific odds ahead of cached probabilities.
                     readings[key], hour_origins[key] = value, weather.provider
                     if weather.cached_at is not None:
                         cache[key] = weather.cached_at

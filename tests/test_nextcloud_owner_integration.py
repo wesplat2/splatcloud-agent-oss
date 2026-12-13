@@ -1,6 +1,7 @@
 import asyncio
 import os
 import sqlite3
+import struct
 import tempfile
 import unittest
 from contextlib import closing
@@ -154,6 +155,20 @@ class GeneratedCatalogue(GatewayHarness, unittest.IsolatedAsyncioTestCase):
 
 
 class OwnerAdapters(GatewayHarness, unittest.IsolatedAsyncioTestCase):
+    def test_darwin_peer_rejects_malformed_credentials(self):
+        import nextcloud_owner_service as service
+        from unittest.mock import Mock
+
+        writer = Mock()
+        connection = writer.get_extra_info.return_value
+        with patch.object(service.sys, "platform", "darwin"), patch.object(
+            service.socket, "LOCAL_PEERCRED", 1, create=True,
+        ):
+            for credentials in (b"", struct.pack("=II", 1, os.geteuid())):
+                connection.getsockopt.return_value = credentials
+                with self.assertRaises(OSError):
+                    service._peer_uid(writer)
+
     async def test_private_socket_dav_and_real_mode_discord_entry_point(self):
         model = phase2.DavFixture()
         model.items[("Own", "Note 1.txt")].size = MAX_ATTACHMENT_BYTES + 1

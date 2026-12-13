@@ -78,6 +78,44 @@ class Coverage(unittest.IsolatedAsyncioTestCase):
         fresh=merge_weather([read_forecast(forecast(boundary),boundary,ROME)],use_estimates=True)
         self.assertIn("umbrella unlikely",recommendation(fresh))
 
+    async def test_live_amount_survives_cached_odds_and_primary_recovers(self):
+        calls = []
+        available = True
+
+        def provider(request):
+            calls.append(request.url.host)
+            if request.url.host == "api.open-meteo.com":
+                return httpx.Response(200, json=forecast(NOW)) if available else httpx.Response(503)
+            rows = [{
+                "time": (hour_start(NOW, ROME) + timedelta(hours=i)).isoformat(),
+                "data": {
+                    "instant": {"details": {"air_temperature": 11, "relative_humidity": 78, "wind_speed": 3}},
+                    "next_1_hours": {"details": {"precipitation_amount": 1.2}},
+                },
+            } for i in range(6)]
+            return httpx.Response(200, json={"properties": {
+                "meta": {"updated_at": NOW.isoformat()}, "timeseries": rows,
+            }})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as http:
+            source = WeatherSource(http, CITY, "IT", ROME, coordinates=COORDS, met_contact="qa@example.org")
+            await source.forecast(NOW)
+            available = False
+            fallback = await source.forecast(NOW)
+            available = True
+            recovered = await source.forecast(NOW)
+
+        om = "api.open-meteo.com"
+        self.assertEqual(calls, [om, om, om, "api.met.no", om])
+        self.assertEqual(fallback.provider, "met")
+        self.assertEqual([h.rain_mm for h in fallback.hours], [1.2] * 6)
+        self.assertTrue(all(h.rain is None and h.origins["rain_mm"] == "met" for h in fallback.hours))
+        self.assertIn("waterproof layer", recommendation(fallback))
+        self.assertEqual(recovered.provider, "open-meteo")
+        self.assertIsNone(recovered.cached_at)
+        self.assertEqual(len(recovered.hours), 6)
+        self.assertTrue(all(None not in (h.temperature, h.humidity, h.rain, h.wind) for h in recovered.hours))
+
     async def test_humidity_only_uses_configured_met_without_substituting_precipitation_amount(self):
         d=forecast(NOW,humidity=None)
         met={"properties":{"meta":{"updated_at":NOW.isoformat()},"timeseries":[{

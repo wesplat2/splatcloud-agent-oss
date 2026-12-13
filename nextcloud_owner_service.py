@@ -8,6 +8,7 @@ import os
 import socket
 import stat
 import struct
+import sys
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict
 from functools import partial
@@ -123,6 +124,16 @@ class HttpsOwnerDav(OwnerDavMetadata):
 
 def _peer_uid(writer):
     connection = writer.get_extra_info("socket")
+    if sys.platform == "darwin":
+        # Darwin LOCAL_PEERCRED at SOL_LOCAL (0) returns struct xucred.
+        # Only version 0 has the expected leading uint32 version and uid.
+        credentials = connection.getsockopt(0, socket.LOCAL_PEERCRED, 256)
+        if len(credentials) < 8:
+            raise OSError("Truncated peer credentials")
+        version, uid = struct.unpack_from("=II", credentials)
+        if version != 0:
+            raise OSError("Unsupported peer credentials")
+        return uid
     return struct.unpack("3i", connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1]
 
 
