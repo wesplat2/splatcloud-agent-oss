@@ -54,6 +54,6 @@ class GeminiLimits:
 
     async def observe_response(self, response):
         if response.status_code == 429:
-            value = response.headers.get('Retry-After', '')
-            delay = max(60, int(value)) if value.isdecimal() and len(value) <= 9 else 60
+            value = response.headers.get('Retry-After', '').strip()
+            delay = min(3_600, max(60, int(value))) if value.isascii() and value.isdecimal() and len(value) <= 9 else 60
             self.retry_at = max(self.retry_at, self.clock() + delay)

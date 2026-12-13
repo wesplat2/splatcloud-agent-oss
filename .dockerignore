@@ -1,5 +1,7 @@
 **
 !Dockerfile
+!LICENSE
+!THIRD_PARTY_NOTICES.md
 !app.py
 !briefing.py
 !briefing_sources.py

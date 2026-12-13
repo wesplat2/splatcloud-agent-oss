@@ -90,8 +90,11 @@ def _segment_key(part: str) -> str:
 
 
 def protected_segment(part: str) -> bool:
+    key = _segment_key(part)
+    if key == RESERVED_BACKUP_SEGMENT:
+        return True
     configured = _segment_key(os.getenv("NEXTCLOUD_BACKUP_DIR_NAME", ""))
-    return _segment_key(part) in (RESERVED_BACKUP_SEGMENT, configured)
+    return bool(configured) and key == configured
 
 
 def path_parts(path: str) -> tuple[str, ...]:

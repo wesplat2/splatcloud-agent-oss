@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import math
+import os
 import re
 import time
 import unicodedata
@@ -26,7 +27,13 @@ MAX_BODY_BYTES = 2 * 1024 * 1024
 RUMOUR = re.compile(r"\b(?:rumou?rs?|unconfirmed|speculation|reportedly|leaks?|leaked|tipped)\b", re.I)
 PLAIN_URL = re.compile(r"(?:https?://|www\.)[^\s<>]+", re.I)
 WEATHER_HOSTS = {"geocoding-api.open-meteo.com", "api.open-meteo.com", "api.met.no", "api.weatherapi.com"}
+MAX_MET_COOLDOWN = 24 * 3_600
 LOG = logging.getLogger("splatcloud.weather")
+
+
+def _met_user_agent_version() -> str:
+    version = os.getenv("SPLATCLOUD_VERSION", "").strip()
+    return version if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_-]{0,39}", version) else "3.2.2"
 
 
 class SourceUnavailable(Exception):
@@ -154,7 +161,7 @@ async def public_bytes(http: httpx.AsyncClient, url: str, *, params=None, timeou
                         url, params = str(target), None
                         continue
                     if metadata is not None:
-                        metadata.update(response.headers)
+                        metadata.update({key.lower(): value for key, value in response.headers.items()})
                         metadata["status"] = status
                         if status == 304:
                             return b""
@@ -542,8 +549,9 @@ def weatherapi_forecast(data, now, zone):
         rain = numeric(row.get("chance_of_rain"), 0, 100)
         snow = numeric(row.get("chance_of_snow"), 0, 100)
         rh = numeric(row.get("humidity"), 0, 100)
-        if any(value is not None for value in (temp, wind, rain, snow, rh)):
-            hours.append(ForecastHour(when.astimezone(zone), temp, None, wind, rain_chance=rain,
+        amount = numeric(row.get("precip_mm"), 0, 500)
+        if any(value is not None for value in (temp, wind, rain, snow, rh, amount)):
+            hours.append(ForecastHour(when.astimezone(zone), temp, None, wind, rain_mm=amount, rain_chance=rain,
                                       snow_chance=snow, humidity=rh))
     return weather_result((temperature, feels_like), daily, hours, provider="weatherapi",
                           humidity=humidity, wind=current_wind)
@@ -616,8 +624,9 @@ def merge_weather(forecasts, *, use_estimates=False):
                                       cached_fields=frozenset(cache), **readings))
             used_stamps.extend(cache.values())
     met_used = "met" in origins.values() or any("met" in hour.origins.values() for hour in hours)
+    primary_source = (live or cached)[0]
     return Weather(*(daily.get(key) for key in WEATHER_FIELDS[:4]), tuple(hours),
-                   cached_at=min(used_stamps) if used_stamps else None, provider=forecasts[0].provider,
+                   cached_at=min(used_stamps) if used_stamps else None, provider=primary_source.provider,
                    issued_at=next((item.issued_at for item in forecasts if item.provider == "met"), None) if met_used else None,
                    day_rain=daily.get("day_rain"), day_snow=daily.get("day_snow"),
                    peak_hourly_precipitation=daily.get("peak_hourly_precipitation"),
@@ -679,8 +688,12 @@ class WeatherSource:
         self.geocache_until = 0.0
         self.last_forecast = None
         self.forecast_cache = []
-        if city:
+        if self.configured:
             logging.getLogger("httpx").addFilter(WEATHER_LOG_FILTER)
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.city or self.coordinates)
 
     def redact(self, text: str) -> str:
         if self.weatherapi_key:
@@ -759,7 +772,7 @@ class WeatherSource:
                 continue
 
     async def forecast(self, now: datetime) -> Weather:
-        if not self.city:
+        if not self.configured:
             raise SourceUnavailable
         try:
             return await self.fresh_forecast(now)
@@ -803,7 +816,7 @@ class WeatherSource:
             forecasts.append(await self.open_meteo(now, latitude, longitude))
         except SourceUnavailable as error:
             LOG.warning("Weather primary unavailable (%s)", error)
-        if self.met_contact and (not forecasts or has_core_gaps(forecasts[0])):
+        if self.met_contact and (not forecasts or has_core_gaps(merge_weather(forecasts, use_estimates=True))):
             try:
                 forecasts.append(await self.met(now, latitude, longitude))
             except SourceUnavailable as error:
@@ -844,7 +857,7 @@ class WeatherSource:
                 raise SourceUnavailable("met_cooldown")
             return met_forecast(self.met_data, now, self.zone)
         self.met_next_request = tick + 3 * 3_600
-        headers = {"User-Agent": f"Splatcloud-Management/3.1.2 {self.met_contact}", "Accept": "application/json"}
+        headers = {"User-Agent": f"Splatcloud-Management/{_met_user_agent_version()} {self.met_contact}", "Accept": "application/json"}
         if self.met_modified:
             headers["If-Modified-Since"] = self.met_modified
         metadata = {}
@@ -874,7 +887,7 @@ class WeatherSource:
                         delay = max(delay, int(header))
                     elif (retry_at := parse_date(header)) is not None:
                         delay = max(delay, (retry_at - now).total_seconds())
-                self.met_next_request = tick + delay
+                self.met_next_request = tick + min(delay, MAX_MET_COOLDOWN)
                 if self.met_data is not None:
                     try:
                         cached = met_forecast(self.met_data, now, self.zone)
@@ -886,7 +899,7 @@ class WeatherSource:
             raise
         expiry = parse_date(metadata.get("expires", ""))
         if expiry is not None:
-            self.met_next_request = max(self.met_next_request, tick + (expiry - now).total_seconds())
+            self.met_next_request = max(self.met_next_request, tick + min((expiry - now).total_seconds(), MAX_MET_COOLDOWN))
         self.met_data = data
         self.met_modified = metadata.get("last-modified", self.met_modified)
         return weather

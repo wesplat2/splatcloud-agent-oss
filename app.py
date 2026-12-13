@@ -1242,8 +1242,9 @@ class SplatcloudBot(discord.Client):
             except errors.APIError as error:
                 guard()
                 if error.code == 429:
-                    retry_after = error.response.headers.get('Retry-After', '') if error.response is not None else ''
-                    cooldown = max(60, int(retry_after)) if retry_after.isdecimal() and len(retry_after) <= 9 else 60
+                    retry_after = error.response.headers.get('Retry-After', '').strip() if error.response is not None else ''
+                    cooldown = (min(3_600, max(60, int(retry_after)))
+                                if retry_after.isascii() and retry_after.isdecimal() and len(retry_after) <= 9 else 60)
                     self.quota_retry_at = time.monotonic() + cooldown
                     await message.reply(f'Gemini quota or rate limit reached. Try again in {cooldown} seconds.')
                 else:

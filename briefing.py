@@ -88,6 +88,10 @@ class BriefingSettings:
     def alert_destination(self) -> int | None:
         return self.alert_channel_id if self.alert_channel_id is not None else self.channel_id
 
+    @property
+    def weather_configured(self) -> bool:
+        return bool(self.city or self.weather_coordinates)
+
     @classmethod
     def from_env(cls, env):
         enabled = env.get("BRIEFING_ENABLED", "false").strip().lower()
@@ -145,12 +149,16 @@ class BriefingSettings:
 
     def delay(self, now: datetime) -> float:
         today = now.astimezone(self.zone).date()
-        until = (self.slot(today).astimezone(UTC) - now.astimezone(UTC)).total_seconds()
-        return max(0.1, min(60, until)) if until > 0 else 60
+        instant = now.astimezone(UTC)
+        for day in (today, today + timedelta(days=1)):
+            until = (self.slot(day).astimezone(UTC) - instant).total_seconds()
+            if until > 0:
+                return max(0.1, min(60, until))
+        return 60
 
     def alert_deadline(self, now: datetime) -> datetime | None:
         morning = self.slot(now.astimezone(self.zone).date()) if self.enabled else None
-        return active_until(now, morning)
+        return active_until(now, morning, zone=self.zone)
 
 
 @dataclass(frozen=True)
@@ -555,8 +563,8 @@ class Briefing:
                     generated = json.loads(response.text or "null")
             except errors.APIError as error:
                 if error.code == 429:
-                    retry = error.response.headers.get("Retry-After", "") if error.response is not None else ""
-                    cooldown = max(60, int(retry)) if retry.isdecimal() and len(retry) < 10 else 60
+                    retry = error.response.headers.get("Retry-After", "").strip() if error.response is not None else ""
+                    cooldown = min(3_600, max(60, int(retry))) if retry.isascii() and retry.isdecimal() and len(retry) <= 9 else 60
                     self.summary_retry_at = time.monotonic() + cooldown
             except (TimeoutError, ValueError, TypeError, RecursionError):
                 pass
@@ -638,12 +646,12 @@ class Briefing:
         # and coarse service status. It never reads the private embed or its fields.
         embed = discord.Embed(title="☀️ Splatcloud Daily Briefing", colour=discord.Colour.orange())
         embed.set_footer(text="Prepared by Splatcloud Management™")
-        weather_content = [self.scrub(line) for line in weather_lines(weather, bool(self.settings.city), shared=shared)]
+        weather_content = [self.scrub(line) for line in weather_lines(weather, self.settings.weather_configured, shared=shared)]
         if shared:
             add_section(embed, AVAILABILITY_HEADING, [self.availability(now)], budget=100)
         else:
             add_section(embed, "🖥️ Splatcloud intelligence",
-                        [self.scrub(line) for line in overnight_lines(self.history, morning, now)], budget=2_000)
+                        [self.scrub(line) for line in overnight_lines(self.history, morning, now, zone=self.settings.zone)], budget=2_000)
 
         if self.services is not None:
             streaming = self.services.jellyfin_briefing(now, self.nextcloud_configured, shared=shared)

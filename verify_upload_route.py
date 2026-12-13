@@ -145,7 +145,7 @@ async def main(directory):
         settings = [os.environ[key] for key in ('NEXTCLOUD_URL', 'NEXTCLOUD_USERNAME', 'NEXTCLOUD_APP_PASSWORD')]
         if directory == '/':
             raise NextcloudError('Choose a specific destination directory.')
-        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=5)) as http:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=5), trust_env=False) as http:
             cloud = Nextcloud(http, *settings)
             canary = reservation_path(directory)
             print('Synthetic reservation basename:', canary.rsplit('/', 1)[-1], flush=True)

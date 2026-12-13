@@ -8,6 +8,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 
 def install_offline_guard(unix_root=None):
     loopback = {"127.0.0.1", "::1"}

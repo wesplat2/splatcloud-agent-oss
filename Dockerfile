@@ -17,6 +17,7 @@ WORKDIR /app
 COPY --chmod=0644 requirements.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
     && python -m pip check
+COPY --chmod=0644 LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --chmod=0644 access.py agent_commands.py app.py briefing.py briefing_sources.py catalogue_matcher.py gemini_limits.py \
      health.py idea_review.py ideas.py jellyfin_catalogue.py jellyfin_health_relay.py nextcloud.py nextcloud_beta.py nextcloud_beta_reader.py \
      nextcloud_discord.py nextcloud_owner_service.py nextcloud_phase2_discord.py nextcloud_phase2_index.py nextcloud_phase2_reader.py \

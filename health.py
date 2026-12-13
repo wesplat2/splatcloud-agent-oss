@@ -254,12 +254,12 @@ class HealthLog:
         """, (end, start))]
 
 
-def active_until(now: datetime, morning: datetime | None = None) -> datetime | None:
-    local = now.astimezone(ROME)
+def active_until(now: datetime, morning: datetime | None = None, zone: ZoneInfo = ROME) -> datetime | None:
+    local = now.astimezone(zone)
     day = local.date()
-    opening = datetime.combine(day, time(9 if day.weekday() == 6 else 7), ROME).astimezone(UTC)
-    closing = datetime.combine(day, time(22), ROME).astimezone(UTC)
-    if morning is not None and morning.astimezone(ROME).date() == day:
+    opening = datetime.combine(day, time(9 if day.weekday() == 6 else 7), zone).astimezone(UTC)
+    closing = datetime.combine(day, time(22), zone).astimezone(UTC)
+    if morning is not None and morning.astimezone(zone).date() == day:
         scheduled = morning.astimezone(UTC)
         if scheduled < closing:
             opening = max(opening, scheduled)
@@ -280,14 +280,14 @@ async def send_before(channel, deadline: datetime, clock, **message) -> bool:
     return True
 
 
-def local_clock(stamp: int) -> str:
-    return datetime.fromtimestamp(stamp, ROME).strftime("%H:%M")
+def local_clock(stamp: int, zone: ZoneInfo = ROME) -> str:
+    return datetime.fromtimestamp(stamp, zone).strftime("%H:%M")
 
 
-def overnight_lines(history: HealthLog, morning: datetime, now: datetime) -> list[str]:
-    local_end = morning.astimezone(ROME)
+def overnight_lines(history: HealthLog, morning: datetime, now: datetime, zone: ZoneInfo = ROME) -> list[str]:
+    local_end = morning.astimezone(zone)
     day = local_end.date()
-    start = datetime.combine(day - timedelta(days=1), time(22), ROME)
+    start = datetime.combine(day - timedelta(days=1), time(22), zone)
     end = min(local_end.astimezone(UTC), now.astimezone(UTC))
     start_stamp = int(start.timestamp())
     first_slot = (start_stamp + INTERVAL - 1) // INTERVAL * INTERVAL
@@ -305,7 +305,7 @@ def overnight_lines(history: HealthLog, morning: datetime, now: datetime) -> lis
         current = "⚪ Splatcloud status unknown"
 
     lines = [current, ""]
-    targets = dict.fromkeys((start, datetime.combine(day, time(3), ROME), datetime.combine(day, time(5), ROME), local_end))
+    targets = dict.fromkeys((start, datetime.combine(day, time(3), zone), datetime.combine(day, time(5), zone), local_end))
     for target in targets:
         if target.astimezone(UTC) > local_end.astimezone(UTC):
             continue
@@ -343,8 +343,8 @@ def overnight_lines(history: HealthLog, morning: datetime, now: datetime) -> lis
         for event in incidents[-2:]:
             outcome = "recovery unverified at cutoff"
             if event.recovered_at is not None and event.recovered_at <= evidence_end:
-                outcome = f"recovered {local_clock(event.recovered_at)}"
-            lines.append(f"• Confirmed {local_clock(event.confirmed_at)} · {outcome}")
+                outcome = f"recovered {local_clock(event.recovered_at, zone)}"
+            lines.append(f"• Confirmed {local_clock(event.confirmed_at, zone)} · {outcome}")
         if len(incidents) > 2:
             lines.append(f"• {len(incidents) - 2} earlier incident(s)")
     return lines

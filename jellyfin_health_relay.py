@@ -7,9 +7,11 @@ from threading import Timer
 
 
 def interrupt(connection):
+    if connection is None:
+        return
     try:
         connection.shutdown(SHUT_RDWR)
-    except OSError:
+    except (OSError, AttributeError):
         pass
 
 

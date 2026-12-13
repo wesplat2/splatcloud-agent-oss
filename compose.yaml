@@ -2,6 +2,7 @@ services:
   agent:
     image: splatcloud-agent:local
     build: .
+    restart: unless-stopped
     env_file: .env
     environment:
       SPLATCLOUD_DATA_DIR: /data
