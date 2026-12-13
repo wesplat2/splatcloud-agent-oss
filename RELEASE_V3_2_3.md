@@ -14,3 +14,11 @@ Local release candidate for review. The previous published release is v3.2.2.
 The existing dependency lock and database schema are unchanged. Back up
 persistent state before upgrading and keep the previous image. Review the
 [installation guide](README.md) and [dependency notices](THIRD_PARTY_NOTICES.md).
+
+## Image dependencies
+
+A separate scan of the first amd64 build identified 57 Debian package
+findings with fixes available and six findings in the base installer.
+The Dockerfile applies available stable updates and pins pip to 26.3.1
+before installing the unchanged application lock. Review the final image
+scan for unresolved vendor findings before approving distribution.

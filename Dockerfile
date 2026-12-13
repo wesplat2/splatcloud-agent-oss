@@ -4,9 +4,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     SPLATCLOUD_DATA_DIR=/data
 
-# Apply the Debian security fix for libzstd1 when the base image lags behind it.
+# Apply available stable updates before installing the application lock.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libzstd1 \
+    && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --gid 10001 splatcloud \
@@ -15,7 +15,8 @@ RUN groupadd --gid 10001 splatcloud \
 
 WORKDIR /app
 COPY --chmod=0644 requirements.txt ./
-RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
+RUN python -m pip install --no-cache-dir --only-binary=:all: --upgrade pip==26.3.1 \
+    && python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
     && python -m pip check
 COPY --chmod=0644 LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --chmod=0644 access.py agent_commands.py app.py briefing.py briefing_sources.py catalogue_matcher.py gemini_limits.py \
