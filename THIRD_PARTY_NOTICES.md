@@ -4,7 +4,7 @@ The [Apache License 2.0](LICENSE) applies to Splatcloud Agent source. The Python
 
 Each installed package retains its own terms. In particular, Certifi's CA bundle stays under the Mozilla Public License 2.0. aiohttp includes MIT-licensed llhttp. Requests, propcache and yarl include NOTICE files. Retain the package LICENSE and NOTICE files when redistributing their contents. Review package, platform and system obligations separately if distributing built images or binaries.
 
-The container also installs [pip 26.3.1](https://pypi.org/project/pip/26.3.1/) (MIT). Retain its license and the notices for its vendored components when redistributing images.
+The container build uses [pip 26.3.1](https://pypi.org/project/pip/26.3.1/) (MIT) and removes the installer after checking dependencies. Retain its license and the notices for its vendored components when redistributing images.
 
 ## Pinned Python dependencies
 

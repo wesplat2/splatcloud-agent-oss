@@ -20,5 +20,8 @@ persistent state before upgrading and keep the previous image. Review the
 A separate scan of the first amd64 build identified 57 Debian package
 findings with fixes available and six findings in the base installer.
 The Dockerfile applies available stable updates and pins pip to 26.3.1
-before installing the unchanged application lock. Review the final image
-scan for unresolved vendor findings before approving distribution.
+before installing the unchanged application lock. The installer inventory
+referenced an older vendored setuptools. After pip check the image removes
+pip and ensurepip from the runtime filesystem. Use a separate Python 3.12
+environment for development and release checks. Review remaining Debian
+findings before approving distribution.

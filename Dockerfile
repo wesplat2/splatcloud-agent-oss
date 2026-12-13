@@ -15,9 +15,12 @@ RUN groupadd --gid 10001 splatcloud \
 
 WORKDIR /app
 COPY --chmod=0644 requirements.txt ./
+# Keep the installer and its vendored build tools out of the running application.
 RUN python -m pip install --no-cache-dir --only-binary=:all: --upgrade pip==26.3.1 \
     && python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
-    && python -m pip check
+    && python -m pip check \
+    && python -m pip uninstall -y pip \
+    && rm -rf /usr/local/lib/python3.12/ensurepip
 COPY --chmod=0644 LICENSE THIRD_PARTY_NOTICES.md ./
 COPY --chmod=0644 access.py agent_commands.py app.py briefing.py briefing_sources.py catalogue_matcher.py gemini_limits.py \
      health.py idea_review.py ideas.py jellyfin_catalogue.py jellyfin_health_relay.py nextcloud.py nextcloud_beta.py nextcloud_beta_reader.py \
