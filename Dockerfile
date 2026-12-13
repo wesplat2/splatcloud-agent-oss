@@ -24,7 +24,7 @@ COPY --chmod=0644 access.py agent_commands.py app.py briefing.py briefing_source
      services.py uploads.py v3_commands.py \
      v3_store.py verify_upload_route.py routing.py ./
 
-ARG SPLATCLOUD_VERSION=3.2.2
+ARG SPLATCLOUD_VERSION=3.2.3
 ENV SPLATCLOUD_VERSION=${SPLATCLOUD_VERSION}
 
 USER 10001:10001

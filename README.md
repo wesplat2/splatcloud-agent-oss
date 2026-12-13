@@ -3,7 +3,7 @@
 ![Release](https://img.shields.io/github/v/release/wesplat2/splatcloud-agent-oss)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
-![Tests](https://img.shields.io/badge/v3.2.2%20tests-301%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/v3.2.3%20tests-314%20passed-brightgreen)
 
 An open-source, self-hosted Discord automation and infrastructure management platform developed by **Splat Enterprises**.
 
@@ -77,7 +77,8 @@ For Docker deployment, consult the installation documentation.
 Run the offline regression suite from the repository root:
 
 ~~~bash
-.venv/bin/python -B -m ops.offline_tests
+.venv/bin/python -s -B ops/offline_tests.py
+.venv/bin/python -s -B -m ops.offline_tests
 ~~~
 
 The suite uses synthetic data, temporary SQLite state and mocked providers. Numeric loopback and private test sockets are permitted for relay and reader fixtures.
@@ -95,7 +96,9 @@ Production credentials, private infrastructure identifiers and historical produc
 
 ## Releases
 
-**Latest release:** [v3.2.2](https://github.com/wesplat2/splatcloud-agent-oss/releases/tag/v3.2.2)
+[v3.2.3 candidate notes](RELEASE_V3_2_3.md)
+
+**Previous release** [v3.2.2](https://github.com/wesplat2/splatcloud-agent-oss/releases/tag/v3.2.2)
 
 The public distribution is maintained separately from the original private production repository.
 
